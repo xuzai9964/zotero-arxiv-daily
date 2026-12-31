@@ -152,6 +152,7 @@ reranker:
     # The kwargs for the encode method of the local embedding model. Details see [here](https://www.sbert.net/docs/package_reference/SentenceTransformer.html#sentence_transformers.SentenceTransformer.encode)
       task: retrieval
       prompt_name: document
+    cache_dir: ~/.cache/zotero-arxiv-daily # Where embeddings of your Zotero papers are kept between runs, so only new or edited papers are computed. Set to null to turn the cache off.
   api:
     key: null # API Key of your embedding model API. Example: sk-xxx
     base_url: null # API URL of your embedding model API. Example: https://api.openai.com/v1

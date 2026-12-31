@@ -263,6 +263,15 @@ class ArxivRetriever(BaseRetriever):
         ]
         if self.config.executor.debug:
             target_entries = target_entries[:10]
+            if not target_entries:
+                # The feed is empty on weekends, holidays and around its daily update; a test still needs papers.
+                logger.info("The arXiv feed is empty. Using the latest submissions for this test.")
+                search = arxiv.Search(
+                    query=" OR ".join(f"cat:{c}" for c in self.config.source.arxiv.category),
+                    max_results=10,
+                    sort_by=arxiv.SortCriterion.SubmittedDate,
+                )
+                return list(arxiv.Client().results(search))
 
         seen_paper_ids = set()
         raw_papers = []
