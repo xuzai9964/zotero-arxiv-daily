@@ -8,6 +8,7 @@ import random
 from datetime import datetime
 from .reranker import get_reranker_cls
 from .construct_email import render_email
+from .selection import select_papers
 from .utils import send_email
 from openai import OpenAI
 from tqdm import tqdm
@@ -34,6 +35,7 @@ class Executor:
         self.config = config
         self.include_path_patterns = normalize_path_patterns(config.zotero.include_path, "include_path")
         self.ignore_path_patterns = normalize_path_patterns(config.zotero.ignore_path, "ignore_path")
+        self.priority_path_patterns = normalize_path_patterns(config.zotero.priority_path, "priority_path")
         self.retrievers = {
             source: get_retriever_cls(source)(config) for source in config.executor.source
         }
@@ -89,13 +91,22 @@ class Executor:
             logger.info(f"Selected {len(corpus)} zotero papers:\n{samples}\n...")
         return corpus
 
-    
+    def mark_priority(self, corpus:list[CorpusPaper]) -> None:
+        for c in corpus:
+            c.priority = any(
+                glob_match(path, pattern)
+                for path in c.paths
+                for pattern in self.priority_path_patterns or []
+            )
+        logger.info(f"{sum(c.priority for c in corpus)} of {len(corpus)} zotero papers are in priority collections")
+
     def run(self):
         corpus = self.fetch_zotero_corpus()
         corpus = self.filter_corpus(corpus)
         if len(corpus) == 0:
             logger.error(f"No zotero papers found. Please check your zotero settings:\n{self.config.zotero}")
             return
+        self.mark_priority(corpus)
         all_papers = []
         for source, retriever in self.retrievers.items():
             logger.info(f"Retrieving {source} papers...")
@@ -107,10 +118,13 @@ class Executor:
             all_papers.extend(papers)
         logger.info(f"Total {len(all_papers)} papers retrieved from all sources")
         reranked_papers = []
+        other_papers = []
         if len(all_papers) > 0:
             logger.info("Reranking papers...")
             reranked_papers = self.reranker.rerank(all_papers, corpus)
             reranked_papers = reranked_papers[:self.config.executor.max_paper_num]
+            logger.info("Selecting papers to highlight...")
+            reranked_papers, other_papers = select_papers(self.openai_client, self.config, reranked_papers, corpus)
             logger.info("Generating TLDR and affiliations...")
             for p in tqdm(reranked_papers):
                 p.generate_tldr(self.openai_client, self.config.llm)
@@ -119,6 +133,6 @@ class Executor:
             logger.info("No new papers found. No email will be sent.")
             return
         logger.info("Sending email...")
-        email_content = render_email(reranked_papers)
+        email_content = render_email(reranked_papers, other_papers)
         send_email(self.config, email_content)
         logger.info("Email sent successfully")
