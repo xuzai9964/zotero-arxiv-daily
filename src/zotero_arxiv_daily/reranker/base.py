@@ -19,7 +19,9 @@ class BaseReranker(ABC):
         scores = np.take_along_axis(weighted, nearest, axis=1).mean(axis=1) * 10 # [n_candidate]
         for s,c,idx in zip(scores,candidates,nearest):
             c.score = s
-            c.related = [corpus[i].title for i in idx[:3]]
+            c.related = [
+                corpus[i].title + (f" (by {corpus[i].followed})" if corpus[i].followed else "") for i in idx[:3]
+            ]
         candidates = sorted(candidates,key=lambda x: x.score,reverse=True)
         return candidates
     
@@ -35,6 +37,9 @@ class BaseReranker(ABC):
         # Without any priority paper the factor would only rescale every score.
         has_priority = any(c.priority for c in corpus)
         priority = np.array([1.0 if c.priority or not has_priority else other for c in corpus])
+        # Papers of followed researchers have their own weight instead of the library's.
+        followed = 0.8 if self.config is None else self.config.researchers.weight
+        priority = np.where([c.followed is not None for c in corpus], followed, priority)
         return (floor + (1 - floor) * 0.5 ** (age / half_life)) * priority
 
     @abstractmethod

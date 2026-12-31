@@ -34,7 +34,7 @@ The app follows a linear pipeline orchestrated by `Executor` (`src/zotero_arxiv_
 1. **Fetch Zotero corpus** — retrieves user's library papers via pyzotero API
 2. **Filter corpus** — applies `include_path` glob patterns to select relevant collections
 3. **Retrieve new papers** — fetches from configured sources (arXiv RSS, bioRxiv/medRxiv REST API, chemRxiv via Crossref REST API)
-4. **Rerank** — scores candidates by similarity to their closest corpus papers (recent and `priority_path` papers weighted higher)
+4. **Rerank** — scores candidates by similarity to their closest corpus papers (recent and `priority_path` papers weighted higher); recent papers of researchers listed in the `Follow researchers` Zotero collection are added to the corpus (`researchers.py`, OpenAlex)
 5. **Select** — LLM summarizes interests from the corpus, rates the top candidates, and picks the highlights (`selection.py`)
 6. **Generate TLDRs + affiliations** — for highlighted papers, via OpenAI-compatible LLM API
 7. **Render + send email** — HTML email via SMTP

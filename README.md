@@ -169,6 +169,13 @@ selection:
   highlight_num: 8 # The maximum number of papers shown in full. The rest are listed by title.
   interests: ${oc.env:RESEARCH_INTERESTS,null} # Optional. What you do and do not want to see, in your own words. Added to the summary inferred from Zotero, and takes precedence over it.
 
+researchers:
+  collection: Follow researchers # Name of a Zotero collection that lists researchers, such as your advisors, whose recent papers also guide the selection. Add one empty subcollection per researcher, named with their full name, ORCID or OpenAlex author ID; an ID avoids mix-ups with namesakes. Set to null to turn this off.
+  lookback_days: 730 # How far back to read their papers.
+  max_papers: 20 # The maximum number of recent papers read per researcher.
+  weight: 0.8 # The weight of their papers in ranking. Papers from priority_path weigh 1.
+  max_highlights: 2 # The maximum number of highlighted papers that match only a followed researcher's topics and not your own. New papers written by a followed researcher are not counted.
+
 executor:
   debug: false # Whether to use debug mode. Example: true
   send_empty: false # Whether to send an empty email even if no new papers today. Example: true
@@ -176,6 +183,9 @@ executor:
   source: ??? # The sources of papers to retrieve. Example: ['arxiv','biorxiv','medrxiv','chemrxiv']
   reranker: local # The reranker to use. Example: 'local' or 'api'
 ```
+
+#### Follow other researchers
+To let the recent work of your advisors or other researchers guide the selection, create a Zotero collection named `Follow researchers`, and add one empty subcollection per researcher, named with their full name. To stop following someone, delete their subcollection. Their recent papers are read from [OpenAlex](https://openalex.org/), because Google Scholar has no API and blocks automated reading. If someone shares a name with another researcher, add their ORCID or OpenAlex author ID to the subcollection's name.
 
 That's all! Now you can test the workflow by manually triggering it:
 ![test](./assets/test.png)

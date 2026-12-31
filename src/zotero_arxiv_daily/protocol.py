@@ -51,6 +51,7 @@ class Paper:
     related: Optional[list[str]] = None  # titles of the most similar library papers
     relevance: Optional[float] = None  # LLM rating, 0-10
     reason: Optional[str] = None
+    followed_only: bool = False  # rated for a followed researcher's topics, not the reader's own
     gist: Optional[str] = None  # a few words on the topic, shown next to the title in the short list
 
     def _generate_tldr_with_llm(self, openai_client:OpenAI,llm_params:dict) -> str:
@@ -149,3 +150,4 @@ class CorpusPaper:
     added_date: datetime
     paths: list[str]
     priority: bool = False
+    followed: Optional[str] = None  # the followed researcher who wrote it, if it is not from the library
