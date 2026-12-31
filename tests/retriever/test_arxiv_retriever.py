@@ -259,6 +259,9 @@ def test_debug_mode_uses_latest_submissions_when_feed_is_empty(config, mock_feed
     searches = []
 
     class FakeClient:
+        def __init__(self, **kw):
+            pass
+
         def results(self, search):
             searches.append(search.query)
             return iter(latest)

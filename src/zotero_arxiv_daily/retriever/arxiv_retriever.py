@@ -271,7 +271,8 @@ class ArxivRetriever(BaseRetriever):
                     max_results=10,
                     sort_by=arxiv.SortCriterion.SubmittedDate,
                 )
-                return list(arxiv.Client().results(search))
+                # The API answers HTTP 429 when busy, so ask for one small page and wait longer between tries.
+                return list(arxiv.Client(page_size=10, delay_seconds=20, num_retries=5).results(search))
 
         seen_paper_ids = set()
         raw_papers = []
