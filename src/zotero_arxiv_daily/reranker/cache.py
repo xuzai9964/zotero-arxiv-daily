@@ -49,7 +49,7 @@ def encode_with_cache(
     cached = _load(path)
     # dict, because two papers can share an abstract
     missing = {key: text for key, text in zip(keys, texts) if key not in cached}
-    logger.info(f"Embedding {len(missing)} library papers, reusing {len(texts) - len(missing)} from cache")
+    logger.info(f"Embedding {len(missing)} library papers, reusing {len(set(keys)) - len(missing)} from cache")
     if missing:
         cached.update(zip(missing, np.asarray(encode(list(missing.values()))), strict=True))
     if missing or len(cached) > len(set(keys)):
