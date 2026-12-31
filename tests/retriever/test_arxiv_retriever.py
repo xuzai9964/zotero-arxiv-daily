@@ -252,3 +252,24 @@ def test_retrieve_raw_papers_retries_on_http_failure(config, mock_feedparser, mo
     assert len(calls) == 2
     assert len(raw) > 0
 
+
+
+def test_debug_mode_uses_latest_submissions_when_feed_is_empty(config, mock_feedparser, monkeypatch):
+    latest = [SimpleNamespace(title="Latest")]
+    searches = []
+
+    class FakeClient:
+        def __init__(self, **kw):
+            pass
+
+        def results(self, search):
+            searches.append(search.query)
+            return iter(latest)
+
+    monkeypatch.setattr(arxiv_retriever.arxiv, "Client", FakeClient)
+    monkeypatch.setattr(mock_feedparser, "entries", [])
+
+    assert ArxivRetriever(config)._retrieve_raw_papers() == []
+    monkeypatch.setattr(config.executor, "debug", True)
+    assert ArxivRetriever(config)._retrieve_raw_papers() == latest
+    assert searches == ["cat:cs.AI OR cat:cs.CV"]

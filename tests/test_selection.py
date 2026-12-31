@@ -156,3 +156,11 @@ def test_tldr_prompt_asks_for_second_language_only_when_set(monkeypatch):
     paper.generate_tldr(None, {"language": "Chinese", "second_language": None})
     assert "in Chinese" in prompts[0] and "in English in at most" in prompts[0]
     assert "in Chinese" in prompts[1] and "new line" not in prompts[1]
+
+
+def test_test_run_always_shows_highlights(config, monkeypatch):
+    config.executor.debug = True
+    _stub_llm(monkeypatch, {"P0": 1, "P1": 4})
+    top, others = selection.select_papers(None, config, _papers(2), make_sample_corpus())
+    assert [p.title for p in top] == ["P1", "P0"]
+    assert others == []

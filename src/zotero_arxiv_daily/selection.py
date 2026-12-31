@@ -112,7 +112,9 @@ def select_papers(
         return settings.min_relevance if p.relevance is None else p.relevance
 
     ranked = sorted(judged, key=relevance, reverse=True)
-    highlighted = [p for p in ranked if relevance(p) >= settings.min_relevance][: settings.highlight_num]
+    # A test email should show the full layout, even when none of its papers is a real match.
+    threshold = 0 if config.executor.debug else settings.min_relevance
+    highlighted = [p for p in ranked if relevance(p) >= threshold][: settings.highlight_num]
     chosen = {id(p) for p in highlighted}
     others = [p for p in ranked + papers[len(judged) :] if id(p) not in chosen]
     logger.info(f"Highlighting {len(highlighted)} papers and listing {len(others)} more")

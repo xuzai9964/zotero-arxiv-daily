@@ -1,4 +1,5 @@
 from .base import BaseReranker, register_reranker
+from .cache import encode_with_cache
 import logging
 import warnings
 import numpy as np
@@ -25,6 +26,11 @@ class LocalReranker(BaseReranker):
         else:
             encode_kwargs = {}
         s1_feature = encoder.encode(s1,**encode_kwargs,show_progress_bar=True)
-        s2_feature = encoder.encode(s2,**encode_kwargs,show_progress_bar=True)
+        s2_feature = encode_with_cache(
+            s2,
+            lambda texts: encoder.encode(texts,**encode_kwargs,show_progress_bar=True),
+            self.config.reranker.local.cache_dir,
+            {"model": self.config.reranker.local.model, "encode_kwargs": dict(encode_kwargs)},
+        )
         sim = encoder.similarity(s1_feature, s2_feature)
         return sim.numpy()
