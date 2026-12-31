@@ -8,6 +8,7 @@ import random
 from datetime import datetime
 from .reranker import get_reranker_cls
 from .construct_email import render_email
+from .researchers import add_to_corpus, fetch_researchers, listed_researchers
 from .selection import select_papers
 from .utils import send_email
 from openai import OpenAI
@@ -45,6 +46,7 @@ class Executor:
         logger.info("Fetching zotero corpus")
         zot = zotero.Zotero(self.config.zotero.user_id, 'user', self.config.zotero.api_key)
         collections = zot.everything(zot.collections())
+        self.followed_researchers = listed_researchers(collections, self.config.researchers.collection)
         collections = {c['key']:c for c in collections}
         corpus = zot.everything(zot.items(itemType='conferencePaper || journalArticle || preprint'))
         corpus = [c for c in corpus if c['data']['abstractNote'] != '']
@@ -121,10 +123,11 @@ class Executor:
         other_papers = []
         if len(all_papers) > 0:
             logger.info("Reranking papers...")
-            reranked_papers = self.reranker.rerank(all_papers, corpus)
+            researchers = fetch_researchers(self.followed_researchers, self.config.researchers)
+            reranked_papers = self.reranker.rerank(all_papers, add_to_corpus(corpus, researchers))
             reranked_papers = reranked_papers[:self.config.executor.max_paper_num]
             logger.info("Selecting papers to highlight...")
-            reranked_papers, other_papers = select_papers(self.openai_client, self.config, reranked_papers, corpus)
+            reranked_papers, other_papers = select_papers(self.openai_client, self.config, reranked_papers, corpus, researchers)
             logger.info("Generating TLDR and affiliations...")
             for p in tqdm(reranked_papers):
                 p.generate_tldr(self.openai_client, self.config.llm)
