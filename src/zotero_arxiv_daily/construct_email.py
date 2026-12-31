@@ -70,15 +70,15 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
     </tr>
     <tr>
         <td style="font-size: 14px; color: #333; padding: 8px 0;">
-            <strong>Relevance:</strong> {rate}
-        </td>
-    </tr>
-    <tr>
-        <td style="font-size: 14px; color: #333; padding: 8px 0;">
-            <strong>TLDR:</strong> {tldr}
+            <strong>相关度 Relevance:</strong> {rate}
         </td>
     </tr>
     {reason_row}
+    <tr>
+        <td style="font-size: 14px; color: #333; padding: 8px 0;">
+            <strong>摘要 TLDR:</strong> {tldr}
+        </td>
+    </tr>
 
     <tr>
         <td style="padding: 8px 0;">
@@ -87,9 +87,13 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
     </tr>
 </table>
 """
+    # The second line of the TLDR is the same point in the second language.
+    first, _, second = (tldr or '').strip().partition('\n')
+    if second.strip():
+        tldr = f'{first}<br><span style="font-size: 13px; color: #777;">{second.strip()}</span>'
     reason_row = ''
     if reason:
-        reason_row = f'<tr><td style="font-size: 14px; color: #333; padding: 8px 0;"><strong>Why:</strong> {escape(reason)}</td></tr>'
+        reason_row = f'<tr><td style="font-size: 14px; color: #333; padding: 8px 0;"><strong>推荐理由 Why:</strong> {escape(reason)}</td></tr>'
     return block_template.format(reason_row=reason_row, title=title, authors=authors,rate=rate, tldr=tldr, pdf_url=pdf_url, affiliations=affiliations)
 
 def get_stars(score:float):
@@ -111,11 +115,14 @@ def get_stars(score:float):
 
 def get_others_html(papers:list[Paper]) -> str:
     items = ''.join(
-        f'<li style="margin: 4px 0;"><a href="{escape(p.url)}">{escape(p.title)}</a></li>' for p in papers
+        f'<li style="margin: 4px 0;"><a href="{escape(p.url)}">{escape(p.title)}</a>'
+        + (f' <span style="color: #777;">{escape(p.gist)}</span>' if p.gist else '')
+        + '</li>'
+        for p in papers
     )
     return (
         '<div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">'
-        f'<h3>Also new ({len(papers)})</h3><ul>{items}</ul></div>'
+        f'<h3>其他新论文 Also new ({len(papers)})</h3><ul>{items}</ul></div>'
     )
 
 
@@ -123,7 +130,7 @@ def render_email(papers:list[Paper], others:list[Paper] | None = None) -> str:
     parts = []
     others_html = get_others_html(others) if others else ''
     if len(papers) == 0 and others:
-        note = '<p style="font-family: Arial, sans-serif;">No close match to your research today.</p>'
+        note = '<p style="font-family: Arial, sans-serif;">今天没有特别贴近你研究方向的论文。No close match today.</p>'
         return framework.replace('__CONTENT__', note + others_html)
     if len(papers) == 0 :
         return framework.replace('__CONTENT__', get_empty_html())

@@ -51,10 +51,18 @@ class Paper:
     related: Optional[list[str]] = None  # titles of the most similar library papers
     relevance: Optional[float] = None  # LLM rating, 0-10
     reason: Optional[str] = None
+    gist: Optional[str] = None  # a few words on the topic, shown next to the title in the short list
 
     def _generate_tldr_with_llm(self, openai_client:OpenAI,llm_params:dict) -> str:
         lang = llm_params.get('language', 'English')
-        prompt = f"Given the following information of a paper, generate a one-sentence TLDR summary in {lang}:\n\n"
+        second_lang = llm_params.get('second_language', None)
+        # Kept short so that the email can be skimmed.
+        task = f"generate a one-sentence TLDR summary in {lang} of at most 25 words (or 45 characters in Chinese or Japanese)"
+        answer_lang = lang
+        if second_lang:
+            task += f", then on a new line the same point in {second_lang} in at most 20 words"
+            answer_lang = f"{lang} on the first line and {second_lang} on the second line"
+        prompt = f"Given the following information of a paper, {task}. Do not add labels. Keep established technical terms in English:\n\n"
         if self.title:
             prompt += f"Title:\n {self.title}\n\n"
 
@@ -80,7 +88,7 @@ class Paper:
             [
                 {
                     "role": "system",
-                    "content": f"You are an assistant who perfectly summarizes scientific paper, and gives the core idea of the paper to the user. Your answer should be in {lang}.",
+                    "content": f"You are an assistant who perfectly summarizes scientific paper, and gives the core idea of the paper to the user. Your answer should be in {answer_lang}.",
                 },
                 {"role": "user", "content": prompt},
             ],

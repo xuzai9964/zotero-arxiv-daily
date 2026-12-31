@@ -132,3 +132,27 @@ def test_email_shows_reason_and_escaped_titles_of_others():
 def test_email_without_highlights_still_lists_papers():
     html = render_email([], [make_sample_paper(title="Only listed")])
     assert "No close match" in html and "Only listed" in html
+
+
+def test_email_shows_both_tldr_lines_and_gist():
+    top = make_sample_paper(score=3.0, tldr="研究 inertial waves 的反射。\n\nStudies inertial wave reflection.")
+    html = render_email([top], [make_sample_paper(title="Listed", gist="湍流 <LES>")])
+    assert "研究 inertial waves 的反射。<br>" in html
+    assert ">Studies inertial wave reflection.</span>" in html
+    assert "湍流 &lt;LES&gt;" in html
+
+
+def test_tldr_prompt_asks_for_second_language_only_when_set(monkeypatch):
+    from zotero_arxiv_daily import protocol
+
+    prompts = []
+    monkeypatch.setattr(protocol, "_request_llm", lambda c, p, m: prompts.append(m[1]["content"]) or "ok")
+    monkeypatch.setattr(
+        protocol.tiktoken, "encoding_for_model",
+        lambda _: type("E", (), {"encode": lambda self, s: s, "decode": lambda self, t: t})(),
+    )
+    paper = make_sample_paper()
+    paper.generate_tldr(None, {"language": "Chinese", "second_language": "English"})
+    paper.generate_tldr(None, {"language": "Chinese", "second_language": None})
+    assert "in Chinese" in prompts[0] and "in English in at most" in prompts[0]
+    assert "in Chinese" in prompts[1] and "new line" not in prompts[1]

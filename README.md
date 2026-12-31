@@ -142,7 +142,8 @@ llm:
   # Arguments for the selected LLM API.
     max_tokens: 16384
     model: ???
-  language: English # Preferred language for the TL;DR. Example: English
+  language: Chinese # Main language of the TL;DR and the recommendation reason. Established technical terms stay in English. Example: English
+  second_language: English # Adds a second, short TL;DR line in this language. Set to null for one language only. Example: null
 
 reranker:
   local:
