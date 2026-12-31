@@ -1,4 +1,5 @@
 from .protocol import Paper
+from html import escape
 import math
 
 
@@ -52,7 +53,7 @@ def get_empty_html():
   """
   return block_template
 
-def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affiliations:str=None):
+def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affiliations:str=None, reason:str=None):
     block_template = """
     <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-family: Arial, sans-serif; border: 1px solid #ddd; border-radius: 8px; padding: 16px; background-color: #f9f9f9;">
     <tr>
@@ -77,6 +78,7 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
             <strong>TLDR:</strong> {tldr}
         </td>
     </tr>
+    {reason_row}
 
     <tr>
         <td style="padding: 8px 0;">
@@ -85,7 +87,10 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
     </tr>
 </table>
 """
-    return block_template.format(title=title, authors=authors,rate=rate, tldr=tldr, pdf_url=pdf_url, affiliations=affiliations)
+    reason_row = ''
+    if reason:
+        reason_row = f'<tr><td style="font-size: 14px; color: #333; padding: 8px 0;"><strong>Why:</strong> {escape(reason)}</td></tr>'
+    return block_template.format(reason_row=reason_row, title=title, authors=authors,rate=rate, tldr=tldr, pdf_url=pdf_url, affiliations=affiliations)
 
 def get_stars(score:float):
     full_star = '<span class="full-star">⭐</span>'
@@ -104,14 +109,29 @@ def get_stars(score:float):
         return '<div class="star-wrapper">'+full_star * full_star_num + half_star * half_star_num + '</div>'
 
 
-def render_email(papers:list[Paper]) -> str:
+def get_others_html(papers:list[Paper]) -> str:
+    items = ''.join(
+        f'<li style="margin: 4px 0;"><a href="{escape(p.url)}">{escape(p.title)}</a></li>' for p in papers
+    )
+    return (
+        '<div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">'
+        f'<h3>Also new ({len(papers)})</h3><ul>{items}</ul></div>'
+    )
+
+
+def render_email(papers:list[Paper], others:list[Paper] | None = None) -> str:
     parts = []
+    others_html = get_others_html(others) if others else ''
+    if len(papers) == 0 and others:
+        note = '<p style="font-family: Arial, sans-serif;">No close match to your research today.</p>'
+        return framework.replace('__CONTENT__', note + others_html)
     if len(papers) == 0 :
         return framework.replace('__CONTENT__', get_empty_html())
     
     for p in papers:
         #rate = get_stars(p.score)
-        rate = round(p.score, 1) if p.score is not None else 'Unknown'
+        score = p.relevance if p.relevance is not None else p.score
+        rate = round(score, 1) if score is not None else 'Unknown'
         author_list = [a for a in p.authors]
         num_authors = len(author_list)
         if num_authors <= 5:
@@ -125,7 +145,7 @@ def render_email(papers:list[Paper]) -> str:
                 affiliations += ', ...'
         else:
             affiliations = 'Unknown Affiliation'
-        parts.append(get_block_html(p.title, authors, rate, p.tldr, p.pdf_url, affiliations))
+        parts.append(get_block_html(p.title, authors, rate, p.tldr, p.pdf_url, affiliations, p.reason))
 
-    content = '<br>' + '</br><br>'.join(parts) + '</br>'
+    content = '<br>' + '</br><br>'.join(parts) + '</br>' + others_html
     return framework.replace('__CONTENT__', content)

@@ -48,6 +48,9 @@ class Paper:
     tldr: Optional[str] = None
     affiliations: Optional[list[str]] = None
     score: Optional[float] = None
+    related: Optional[list[str]] = None  # titles of the most similar library papers
+    relevance: Optional[float] = None  # LLM rating, 0-10
+    reason: Optional[str] = None
 
     def _generate_tldr_with_llm(self, openai_client:OpenAI,llm_params:dict) -> str:
         lang = llm_params.get('language', 'English')
@@ -137,3 +140,4 @@ class CorpusPaper:
     abstract: str
     added_date: datetime
     paths: list[str]
+    priority: bool = False
