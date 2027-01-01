@@ -1,4 +1,5 @@
 from .base import BaseRetriever, register_retriever
+from .arxiv_history import ArxivHistory
 import arxiv
 from arxiv import Result as ArxivResult
 from ..protocol import Paper
@@ -213,6 +214,15 @@ class ArxivRetriever(BaseRetriever):
         super().__init__(config)
         if self.config.source.arxiv.category is None:
             raise ValueError("category must be specified for arxiv.")
+        history_dir = self.retriever_config.get("history_dir")
+        # Test runs neither use nor change the history.
+        self.history = None
+        if history_dir and not config.executor.debug:
+            self.history = ArxivHistory(
+                history_dir,
+                list(self.retriever_config.category),
+                bool(self.retriever_config.get("include_cross_list", False)),
+            )
 
     def _retrieve_raw_papers(self) -> list[ArxivResult]:
         query = '+'.join(self.config.source.arxiv.category)
@@ -285,7 +295,11 @@ class ArxivRetriever(BaseRetriever):
                 seen_paper_ids.add(paper_id)
             raw_papers.append(_entry_to_arxiv_result(entry))
 
-        return raw_papers
+        return raw_papers if self.history is None else self.history.select(raw_papers)
+
+    def on_sent(self, papers: list[Paper]) -> None:
+        if self.history is not None:
+            self.history.record([p.url for p in papers])
 
     def convert_to_paper(self, raw_paper: ArxivResult) -> Paper:
         title = raw_paper.title

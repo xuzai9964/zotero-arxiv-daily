@@ -3,7 +3,7 @@ from pyzotero import zotero
 from omegaconf import DictConfig, ListConfig
 from .utils import glob_match
 from .retriever import get_retriever_cls
-from .protocol import CorpusPaper
+from .protocol import CorpusPaper, Paper
 import random
 from datetime import datetime
 from .reranker import get_reranker_cls
@@ -134,8 +134,14 @@ class Executor:
                 p.generate_affiliations(self.openai_client, self.config.llm)
         elif not self.config.executor.send_empty:
             logger.info("No new papers found. No email will be sent.")
+            self._mark_sent(all_papers)
             return
         logger.info("Sending email...")
         email_content = render_email(reranked_papers, other_papers)
         send_email(self.config, email_content)
         logger.info("Email sent successfully")
+        self._mark_sent(all_papers)
+
+    def _mark_sent(self, papers:list[Paper]) -> None:
+        for source, retriever in self.retrievers.items():
+            retriever.on_sent([p for p in papers if p.source == source])
