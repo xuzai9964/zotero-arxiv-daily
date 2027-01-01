@@ -36,6 +36,9 @@ class BaseRetriever(ABC):
             sleep(1)
         return papers
 
+    def on_sent(self, papers:list[Paper]) -> None:
+        """Called after the run has finished with *papers* from this source, emailed or none found."""
+
 registered_retrievers = {}
 
 def register_retriever(name:str):
